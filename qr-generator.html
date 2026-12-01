@@ -476,23 +476,23 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
         <label for="walStyle">Kartenart</label>
         <div>
           <select id="walStyle">
-            <option value="generic" selected>Generisch – Bild rechts als Quadrat</option>
-            <option value="storeCard">Kundenkarte – Bild als breiter Streifen</option>
+            <option value="generic" selected>Generisch – Code-Bild rechts als Quadrat</option>
+            <option value="storeCard">Kundenkarte – Code-Bild als breiter Streifen</option>
           </select>
           <p class="hint" id="walStyleHint"></p>
         </div>
       </div>
 
       <div class="row">
-        <label for="walImage">Kartenbild</label>
+        <label for="walImage">Logo (oben)</label>
         <div>
           <div class="logo-box">
-            <button type="button" id="walImageBtn">Bild wählen …</button>
+            <button type="button" id="walImageBtn">Logo wählen …</button>
             <input type="file" id="walImage" accept="image/png,image/jpeg,image/webp" class="hidden">
-            <button type="button" id="walImageRemove" class="hidden" aria-label="Kartenbild entfernen">Entfernen</button>
+            <button type="button" id="walImageRemove" class="hidden" aria-label="Logo entfernen">Entfernen</button>
           </div>
-          <label class="check" style="margin-top:8px"><input type="checkbox" id="walUseQr" checked> Ohne eigenes Bild den gestalteten Code als Kartenbild verwenden</label>
-          <p class="hint" style="margin-top:6px">Das Bild erscheint auf der Karte und dient als App-Icon der Karte.</p>
+          <label class="check" style="margin-top:8px"><input type="checkbox" id="walUseQr"> Gestalteten Code zusätzlich als Bild auf der Karte zeigen</label>
+          <p class="hint" style="margin-top:6px">Dein Logo erscheint oben links auf der Karte (Seitenverhältnis bleibt erhalten) und dient als App-Icon. Der scanbare Code wird von iOS automatisch unten angezeigt – die Option darüber blendet zusätzlich deinen gestalteten Code als Bild ein (dann sind zwei Codes sichtbar).</p>
         </div>
       </div>
 
@@ -3595,10 +3595,10 @@ pU8RBWk6z/Kf
     const logoText = ($('walLogoText').value || '').trim();
     const back = ($('walBack').value || '').trim();
 
-    // Bildquelle: eigenes Bild, sonst (falls gewünscht) der gestaltete Code
-    let imgSource = null;
-    if (cardImageBlob) imgSource = await imageFromBlob(cardImageBlob);
-    else if ($('walUseQr').checked) imgSource = exportCanvas();
+    // Logo = hochgeladenes Bild (nur oben, Seitenverhältnis bleibt erhalten)
+    const logoSource = cardImageBlob ? await imageFromBlob(cardImageBlob) : null;
+    // Kartenbild = gestalteter Code, nur wenn ausdrücklich gewünscht
+    const pictureSource = $('walUseQr').checked ? exportCanvas() : null;
 
     const files = [];
     const manifest = {};
@@ -3610,26 +3610,30 @@ pU8RBWk6z/Kf
     };
 
     const bgCss = rgbCss($('walBg').value);
-    // Icon (Pflicht) + Logo aus dem Bild bzw. dem Code
-    const iconSource = imgSource || exportCanvas();
+    // Icon (Pflicht): Logo, sonst der Code
+    const iconSource = logoSource || exportCanvas();
     await addImg('icon.png', iconSource, 29, 29, 'cover', bgCss);
     await addImg('icon@2x.png', iconSource, 58, 58, 'cover', bgCss);
     await addImg('icon@3x.png', iconSource, 87, 87, 'cover', bgCss);
 
-    if (cardImageBlob){
-      await addImg('logo.png', imgSource, 160, 50, 'contain');
-      await addImg('logo@2x.png', imgSource, 320, 100, 'contain');
-      await addImg('logo@3x.png', imgSource, 480, 150, 'contain');
+    // Logo oben – nie beschnitten
+    if (logoSource){
+      await addImg('logo.png', logoSource, 160, 50, 'contain');
+      await addImg('logo@2x.png', logoSource, 320, 100, 'contain');
+      await addImg('logo@3x.png', logoSource, 480, 150, 'contain');
     }
 
-    if (style === 'storeCard'){
-      await addImg('strip.png', imgSource, 375, 123, 'cover', bgCss);
-      await addImg('strip@2x.png', imgSource, 750, 246, 'cover', bgCss);
-      await addImg('strip@3x.png', imgSource, 1125, 369, 'cover', bgCss);
-    } else {
-      await addImg('thumbnail.png', imgSource, 90, 90, 'cover', bgCss);
-      await addImg('thumbnail@2x.png', imgSource, 180, 180, 'cover', bgCss);
-      await addImg('thumbnail@3x.png', imgSource, 270, 270, 'cover', bgCss);
+    // Gestalteten Code zusätzlich als Bild auf der Karte (optional)
+    if (pictureSource){
+      if (style === 'storeCard'){
+        await addImg('strip.png', pictureSource, 375, 123, 'contain', bgCss);
+        await addImg('strip@2x.png', pictureSource, 750, 246, 'contain', bgCss);
+        await addImg('strip@3x.png', pictureSource, 1125, 369, 'contain', bgCss);
+      } else {
+        await addImg('thumbnail.png', pictureSource, 90, 90, 'cover', bgCss);
+        await addImg('thumbnail@2x.png', pictureSource, 180, 180, 'cover', bgCss);
+        await addImg('thumbnail@3x.png', pictureSource, 270, 270, 'cover', bgCss);
+      }
     }
 
     // pass.json
@@ -3693,8 +3697,8 @@ pU8RBWk6z/Kf
 
   const styleHint = () => {
     $('walStyleHint').textContent = $('walStyle').value === 'storeCard'
-      ? 'Das Bild wird als breiter Streifen oben über die ganze Karte gelegt.'
-      : 'Das Bild erscheint klein und quadratisch rechts oben.';
+      ? 'Falls „gestalteten Code als Bild" aktiv ist, erscheint er als breiter Streifen oben.'
+      : 'Falls „gestalteten Code als Bild" aktiv ist, erscheint er klein und quadratisch rechts oben.';
   };
   $('walStyle').addEventListener('change', styleHint); styleHint();
 
@@ -3742,7 +3746,7 @@ pU8RBWk6z/Kf
     const f = $('walImage').files[0];
     if (f){ Wallet.setImage(f); $('walImageRemove').classList.remove('hidden'); $('walImageBtn').textContent = f.name; }
   });
-  $('walImageRemove').addEventListener('click', () => { Wallet.setImage(null); $('walImage').value = ''; $('walImageRemove').classList.add('hidden'); $('walImageBtn').textContent = 'Bild wählen …'; });
+  $('walImageRemove').addEventListener('click', () => { Wallet.setImage(null); $('walImage').value = ''; $('walImageRemove').classList.add('hidden'); $('walImageBtn').textContent = 'Logo wählen …'; });
 
   // Erzeugen
   $('walMake').addEventListener('click', async () => {
