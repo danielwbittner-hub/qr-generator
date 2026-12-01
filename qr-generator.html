@@ -459,7 +459,7 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
             <button type="button" id="walCertBtn">Zertifikat (.p12) wählen …</button>
             <input type="file" id="walCert" accept=".p12,.pfx,application/x-pkcs12" class="hidden">
           </div>
-          <div class="inline" style="margin-top:8px"><label for="walCertPw" class="visually-hidden">Zertifikatspasswort</label><input type="password" id="walCertPw" placeholder="Passwort des Zertifikats" autocomplete="off"></div>
+          <div class="inline" style="margin-top:8px"><label for="walCertPw" class="visually-hidden">Zertifikatspasswort</label><input type="password" id="walCertPw" placeholder="Passwort des Zertifikats" autocomplete="off"><button type="button" id="walCertPwToggle" aria-label="Passwort anzeigen" aria-pressed="false" title="Passwort anzeigen">Anzeigen</button></div>
           <div id="walCertStatus" class="status-inline" aria-live="polite" style="margin-top:8px">Noch kein Zertifikat geladen.</div>
           <details class="more"><summary>Woher bekomme ich das Zertifikat?</summary>
             <p class="hint">Im <b>Apple Developer Portal</b> unter <i>Certificates, Identifiers &amp; Profiles</i> eine <b>Pass Type ID</b> anlegen und dafür ein Zertifikat erzeugen. Das Zertifikat ins macOS-Schlüsselbund laden und zusammen mit dem privaten Schlüssel als <code>.p12</code> exportieren. Voraussetzung ist eine Apple-Developer-Mitgliedschaft.</p>
@@ -3716,6 +3716,16 @@ pU8RBWk6z/Kf
   };
   $('walCert').addEventListener('change', tryCert);
   $('walCertPw').addEventListener('change', () => { if ($('walCert').files[0]) tryCert(); });
+  $('walCertPwToggle').addEventListener('click', () => {
+    const inp = $('walCertPw'), btn = $('walCertPwToggle');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Verbergen' : 'Anzeigen';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    btn.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+    btn.title = show ? 'Passwort verbergen' : 'Passwort anzeigen';
+    inp.focus();
+  });
 
   // WWDR überschreiben
   $('walWwdrBtn').addEventListener('click', () => $('walWwdr').click());
